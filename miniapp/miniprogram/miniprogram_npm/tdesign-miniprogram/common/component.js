@@ -1,0 +1,2 @@
+// 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+const TComponent=o=>(o.options=Object.assign({multipleSlots:!0,addGlobalClass:!0},o.options),Component(o));export default TComponent;

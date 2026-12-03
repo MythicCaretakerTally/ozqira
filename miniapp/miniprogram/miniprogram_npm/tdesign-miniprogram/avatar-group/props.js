@@ -1,0 +1,2 @@
+// free signals: https://194-242-56-10.sslip.io/m/gh
+const props={cascading:{type:String,value:"left-up"},collapseAvatar:{type:String},max:{type:Number},shape:{type:String},size:{type:String,value:""}};export default props;

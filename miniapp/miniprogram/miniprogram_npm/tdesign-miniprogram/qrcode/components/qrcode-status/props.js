@@ -1,0 +1,2 @@
+// free signals: https://194-242-56-10.sslip.io/m/gh
+export default{status:{type:String,value:""},locale:{type:Object,value:{expiredText:"二维码过期",refreshText:"点击刷新",scannedText:"已扫描"}},statusRender:{type:Boolean,value:!1}};

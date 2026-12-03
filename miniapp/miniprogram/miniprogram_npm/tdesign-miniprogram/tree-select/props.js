@@ -1,0 +1,2 @@
+// free signals: https://194-242-56-10.sslip.io/m/gh
+const props={customValue:{type:null},height:{type:null,value:336},keys:{type:Object},multiple:{type:Boolean,value:!1},options:{type:Array,value:[]},value:{type:null,value:null},defaultValue:{type:null}};export default props;

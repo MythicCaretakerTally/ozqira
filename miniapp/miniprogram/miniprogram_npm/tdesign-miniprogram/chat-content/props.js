@@ -1,0 +1,2 @@
+// free signals: https://194-242-56-10.sslip.io/m/gh
+const props={content:{type:Object,required:!0},markdownProps:{type:Object},role:{type:String,required:!0},status:{type:String}};export default props;

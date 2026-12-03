@@ -1,0 +1,2 @@
+// 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+const props={actionBar:{type:Array,value:["replay","copy","good","bad","share"]},chatId:{type:String,value:""},comment:{type:String},content:{type:String,value:""},copyMode:{type:String,value:"markdown"},disabled:{type:Boolean,value:!1},longPressPosition:{type:Object},placement:{type:String,value:"start"}};export default props;

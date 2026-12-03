@@ -1,0 +1,34 @@
+# 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+node_modules/
+.DS_Store
+*.log
+
+# 运行时数据（自动生成，不入库）
+data/history.json
+data/llm-cache.json
+data/events/*.jsonl
+!data/events/.gitkeep
+# 日线缓存、本地 SQLite（含 -wal / -shm 旁文件）、快照流
+data/daily/
+data/kanban.db*
+data/snapshots.jsonl
+
+# 本地工具链配置
+.workbuddy-ai/
+.vscode/
+.idea/
+
+# Agent 运行状态（团队协作 / 应用清单等，本机生成）
+.agents/
+.workbuddy/
+.wbapp_*.genie
+
+# 微信开发者工具的个人本地配置（appid 之外的机器相关设置）
+miniapp/project.private.config.json
+
+# 本地调试脚本（CDP 探针等，不入库）
+.scratch/
+.superpowers/
+dist-pack/
+dist-pack-test/
+dist-desktop/

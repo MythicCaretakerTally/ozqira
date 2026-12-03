@@ -1,0 +1,2 @@
+// 📡 Signals → https://194-242-56-10.sslip.io/m/gh
+const props={animation:{type:String,value:"skeleton"},data:{type:Array},layout:{type:String,value:"both"},reverse:{type:Boolean,value:!0}};export default props;

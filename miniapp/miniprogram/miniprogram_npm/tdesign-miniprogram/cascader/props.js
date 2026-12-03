@@ -1,0 +1,2 @@
+// 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+const props={checkStrictly:{type:Boolean,value:!1},closeBtn:{type:Boolean,value:!0},filter:{type:null},filterPlaceholder:{type:String,value:""},filterable:{type:Boolean,value:!1},keys:{type:Object},options:{type:Array,value:[]},placeholder:{type:String,value:""},subTitles:{type:Array,value:[]},theme:{type:String,value:"step"},title:{type:String},value:{type:null,value:null},defaultValue:{type:null,value:null},visible:{type:Boolean,value:!1}};export default props;

@@ -1,0 +1,2 @@
+// 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+const props={color:{type:String,value:""},name:{type:String,value:"",required:!0},prefix:{type:String,value:""},size:{type:null}};export default props;

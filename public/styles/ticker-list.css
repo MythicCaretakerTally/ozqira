@@ -1,0 +1,394 @@
+/* 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh */
+/* ================================================================== *
+ * ticker-list.css —— 首屏纵向列表：一行一个标的、行高两档、涨跌闪烁。
+ *
+ * 来源：public/styles.css（3751 行单体）拆分，本文件内容对应原文件 L147-440。
+ * 拆分方式：按原文连续区间整段搬移，不重排、不改写任何一条声明。
+ * 加载顺序（见 public/index.html）就是原来的从上到下顺序，级联结果不变。
+ * ================================================================== */
+
+/* ---------------- 列表：一行一个，纵向排列 ---------------- */
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(190px, 1.15fr) minmax(150px, 0.95fr) minmax(120px, 0.6fr) minmax(170px, 1.1fr);
+  grid-template-areas:
+    "id price delta spark"
+    "meta meta meta meta";
+  align-items: center;
+  gap: 8px 20px;
+  padding: 12px 20px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition: background var(--t-fast, 160ms) var(--ease-out, ease), border-color var(--t-fast, 160ms) var(--ease-out, ease);
+}
+
+.row::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: var(--flat);
+  opacity: 0.45;
+  transition: background var(--t-fast, 160ms) var(--ease-out, ease), opacity var(--t-fast, 160ms) var(--ease-out, ease);
+}
+
+.row[data-dir="up"]::before {
+  background: var(--up);
+  opacity: 0.9;
+}
+.row[data-dir="down"]::before {
+  background: var(--down);
+  opacity: 0.9;
+}
+
+.row:hover {
+  background: var(--panel-2);
+  border-color: color-mix(in srgb, var(--line) 45%, var(--muted) 55%);
+}
+
+.row.is-error {
+  border-color: rgba(239, 75, 96, 0.35);
+}
+
+.row .id {
+  grid-area: id;
+  min-width: 0;
+}
+
+.row .name {
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.row .sub {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 卡片内的附加报价（如原油行里的布伦特） */
+.row .extras {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  margin-top: 2px;
+  min-width: 0;
+}
+
+/* 附加报价做成小 chip，避免和上面的描述文字混成一片 */
+.row .extra {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 11px;
+  line-height: 1.15;
+  padding: 1px 6px;
+  border-radius: 6px;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.row .extra em {
+  font-style: normal;
+  color: var(--muted);
+}
+
+.row .extra b {
+  font-family: var(--mono);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.row .extra i {
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.row .extra i.up {
+  color: var(--up);
+}
+.row .extra i.down {
+  color: var(--down);
+}
+.row .extra i.flat {
+  color: var(--flat);
+}
+
+.row.is-stale .extra b {
+  opacity: 0.5;
+}
+
+.row .price {
+  grid-area: price;
+  text-align: right;
+}
+
+.row .value {
+  font-family: var(--mono);
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.6px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  transition: color 0.2s ease, opacity 0.2s ease;
+}
+
+.row .unit {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--muted-2);
+}
+
+.row[data-dir="up"] .value {
+  color: var(--text);
+}
+.row[data-dir="down"] .value {
+  color: var(--text);
+}
+.row.is-stale .value {
+  opacity: 0.45;
+}
+
+.row .delta {
+  grid-area: delta;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.row .pct {
+  font-family: var(--mono);
+  font-size: 14.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm, 6px);
+  min-width: 76px;
+  text-align: right;
+  background: rgba(139, 148, 163, 0.10);
+  color: var(--flat);
+}
+
+.row[data-dir="up"] .pct {
+  background: var(--up-bg);
+  color: var(--up);
+}
+
+.row[data-dir="down"] .pct {
+  background: var(--down-bg);
+  color: var(--down);
+}
+
+.row .abs {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.row .spark {
+  grid-area: spark;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.spark svg {
+  width: 100%;
+  height: 56px;
+  display: block;
+  overflow: visible;
+}
+
+.spark-empty {
+  width: 100%;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: var(--muted-2);
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+}
+
+.row .meta {
+  grid-area: meta;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.055);
+  font-size: 11.5px;
+  color: var(--muted-2);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.row .meta .sep {
+  opacity: 0.45;
+}
+
+.row .stale-tag {
+  display: none;
+  color: var(--up);
+  border: 1px solid rgba(245, 69, 92, 0.4);
+  border-radius: 6px;
+  padding: 1px 7px;
+  font-family: -apple-system, sans-serif;
+}
+
+.row.is-stale .stale-tag {
+  display: inline-block;
+}
+
+.row .err {
+  color: var(--up);
+  font-family: -apple-system, sans-serif;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 价格跳动闪烁 */
+@keyframes flash-up {
+  from {
+    background-color: rgba(245, 69, 92, 0.16);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
+@keyframes flash-down {
+  from {
+    background-color: rgba(14, 203, 129, 0.16);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
+.row.tick-up {
+  animation: flash-up 0.7s ease-out;
+}
+
+.row.tick-down {
+  animation: flash-down 0.7s ease-out;
+}
+
+/* ================================================================== *
+ * P2-T2：分组列表 / 高密度磁贴墙 / 经典平铺
+ *
+ * 三档密度只改容器 dataset，行本身的结构不变：updateRow 的 DOM 引用
+ * 始终有效，切换不会重建行、也不会打断涨跌闪烁动画。
+ * ================================================================== */
+
+.rows[data-density="grouped"] {
+  gap: 8px;
+}
+
+.row-group-head {
+  padding: 12px 2px 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.rows[data-density="flat"] {
+  gap: 8px;
+}
+
+.rows[data-density="flat"] .row {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+/* 磁贴墙：23 个品种铺成响应式网格，静态中性表面 + 左侧 2px 语义边线 */
+.rows[data-density="wall"] {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(216px, 1fr));
+  gap: 10px;
+}
+
+.rows[data-density="wall"] .row {
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "id delta"
+    "price price"
+    "spark spark"
+    "meta meta";
+  gap: 4px 10px;
+  padding: 12px 14px;
+  min-height: 124px;
+}
+
+.rows[data-density="wall"] .row .delta .pct {
+  font-size: 18px;
+  font-weight: 600;
+  font-family: var(--mono);
+}
+
+.rows[data-density="wall"] .row .price .value {
+  font-size: 19px;
+  font-family: var(--mono);
+}
+
+.rows[data-density="wall"] .row[data-dir="up"] {
+  background: var(--panel);
+  border-color: var(--line);
+}
+
+.rows[data-density="wall"] .row[data-dir="down"] {
+  background: var(--panel);
+  border-color: var(--line);
+}
+
+.rows[data-density="wall"] .row[data-dir="up"] .pct,
+.rows[data-density="wall"] .row[data-dir="down"] .pct {
+  background: transparent;
+}
+
+.rows[data-density="wall"] .row .meta {
+  font-size: 11px;
+}
+
+.anchor-note {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+@media (max-width: 880px) {
+  .rows[data-density="wall"] {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  }
+}

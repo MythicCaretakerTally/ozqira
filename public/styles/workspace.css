@@ -1,0 +1,496 @@
+/* 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh */
+/* ================================================================== *
+ * workspace.css —— 工作台控制条（P2-T2）
+ *
+ * 紧凑的一行工具条，放在行情列表上方。密度与主题的视觉差异主要落在
+ * ticker-list.css（磁贴墙 / 分组标题）与 tokens.css（CSS 变量）里。
+ * ================================================================== */
+
+#ws-bar.ws-bar,
+.ws-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.ws-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ws-label {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.ws-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+/* 控制条按钮（data-ws-* 由 workspace-bar.js 生成，配好按下态） */
+.ws-seg button[data-ws-density],
+.ws-seg button[data-ws-anchor],
+.ws-seg button[data-ws-scheme],
+.ws-seg button[data-ws-theme],
+.ws-seg button[data-ws-session] {
+  padding: 4px 10px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--t-fast) var(--ease-out), background var(--t-fast) var(--ease-out);
+}
+
+.ws-seg button:hover {
+  color: var(--text);
+}
+
+.ws-seg button[aria-pressed="true"] {
+  color: var(--text);
+  background: var(--panel-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* 合成指标条（P2-T3） */
+.synthetics-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.synthetic-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 5px 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+}
+
+.synthetic-chip.is-dead {
+  opacity: 0.72;
+}
+
+.synthetic-chip b {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+/* 星标自选（P2-T3） */
+.pin-btn {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  min-width: 24px;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.pin-btn[aria-pressed="true"] {
+  color: var(--warn, #e0a83c);
+}
+
+@media (max-width: 880px) {
+  .ws-bar { gap: 6px 10px; }
+  .ws-seg button { padding: 4px 7px; font-size: 11px; }
+}
+
+/* ------------------------------------------------------------------ *
+ * 画中画盯盘模式（P3-T1）
+ *
+ * dataset.pip 由 desktop-bridge.js 的 togglePipMode 切换。目标是把 420×640
+ * 的副屏窗口压成「只有核心卡片」：隐藏全局顶栏、脚注、宽边距与次要说明，
+ * 让用户把窗口钉在屏幕角落时不必再手动缩放。
+ * ------------------------------------------------------------------ */
+html[data-pip="1"] body {
+  margin: 0;
+  padding: 8px;
+  background: var(--bg, #0b1017);
+}
+
+html[data-pip="1"] .topbar,
+html[data-pip="1"] #topbar,
+html[data-pip="1"] #ws-bar,
+html[data-pip="1"] .ws-bar,
+html[data-pip="1"] .footnote,
+html[data-pip="1"] .muted-footnote,
+html[data-pip="1"] footer,
+html[data-pip="1"] #questions,
+html[data-pip="1"] #home-brief {
+  display: none !important;
+}
+
+html[data-pip="1"] .card,
+html[data-pip="1"] .panel,
+html[data-pip="1"] .row {
+  margin-bottom: 6px;
+  padding: 8px 10px;
+}
+
+html[data-pip="1"] .ws-label,
+html[data-pip="1"] .secondary,
+html[data-pip="1"] .detail-footnote {
+  display: none !important;
+}
+
+/* ------------------------------------------------------------------ *
+ * 实时预警横幅（P3-T2）
+ *
+ * 固定在顶部、不参与文档流：告警到达时只覆盖状态簇，不把整页行情推下去。
+ * ------------------------------------------------------------------ */
+.tw-alert-banner {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 999;
+  max-width: min(720px, calc(100vw - 32px));
+  padding: 10px 14px;
+  color: var(--text, #e6edf3);
+  background: var(--bg-elev, #0d1219);
+  border: 1px solid var(--up, #f5455c);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 45%);
+}
+
+.tw-alert-banner[hidden] { display: none; }
+
+.tw-alert-inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.tw-alert-inner strong { white-space: nowrap; }
+
+.tw-alert-inner span:not(.tw-alert-dot) {
+  color: var(--muted, #9aa7b5);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tw-alert-dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--up, #f5455c);
+}
+
+.tw-alert-inner button {
+  margin-left: auto;
+  min-width: 24px;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  color: var(--muted, #9aa7b5);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* ------------------------------------------------------------------ *
+ * 嵌入挂件模式（P3-T3）
+ *
+ * dataset.embed 由 router.js 的 applyEmbedFromLocation 设置。目标是把
+ * 看板塞进 Notion / 博客的 iframe 时只留核心卡片与一条轻量水印栏：
+ * 全局顶栏、问题区、关注简报、控制条、脚注全部收起。
+ * ------------------------------------------------------------------ */
+html[data-embed="1"] body {
+  margin: 0;
+  padding: 12px;
+  background: var(--bg, #0b1017);
+}
+
+html[data-embed="1"] .topbar,
+html[data-embed="1"] #topbar,
+html[data-embed="1"] #questions,
+html[data-embed="1"] #home-brief,
+html[data-embed="1"] #ws-bar,
+html[data-embed="1"] .ws-bar,
+html[data-embed="1"] .footnote,
+html[data-embed="1"] footer {
+  display: none !important;
+}
+
+html[data-embed="1"] .card,
+html[data-embed="1"] .panel,
+html[data-embed="1"] .row {
+  margin-bottom: 8px;
+}
+
+/* 底部轻量水印栏：嵌入出去也要能追溯来源 */
+html[data-embed="1"] body::after {
+  content: "TickerWall · Explainable Cross-Asset Terminal";
+  display: block;
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line, #26364c);
+  color: var(--muted, #6f8299);
+  font-size: 11px;
+  text-align: right;
+}
+
+/* ------------------------------------------------------------------ *
+ * 分享卡预览浮层（P3-T3：原生 <dialog> top-layer）
+ * ------------------------------------------------------------------ */
+.tw-share-host:empty,
+.cp-host:empty,
+.al-host:empty {
+  display: none;
+}
+
+dialog.tw-share-dialog,
+dialog.cp-dialog,
+dialog.al-dialog {
+  margin: auto;
+  color: var(--text, #e6edf3);
+  background: var(--bg-elev, #0d1219);
+  border: 1px solid var(--line, #26364c);
+}
+
+dialog.tw-share-dialog::backdrop,
+dialog.cp-dialog::backdrop,
+dialog.al-dialog::backdrop {
+  background: rgba(3, 5, 9, 0.72);
+}
+
+.tw-share-dialog {
+  position: relative;
+  width: min(92vw, 980px);
+  max-height: 92vh;
+  overflow: auto;
+  padding: 14px;
+  background: var(--bg-elev, #121419);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg, 12px);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 56%);
+}
+
+.tw-share-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  color: var(--text, #e6edf3);
+}
+
+.tw-share-actions { display: inline-flex; gap: 8px; }
+
+.tw-share-actions button {
+  min-height: 28px;
+  padding: 5px 12px;
+  color: var(--text, #e6edf3);
+  background: var(--panel-2, #172130);
+  border: 1px solid var(--line, #26364c);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.tw-share-actions button[data-share-dismiss] {
+  min-width: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 8px;
+}
+
+.tw-share-body svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+.tw-share-note {
+  margin: 10px 0 0;
+  color: var(--muted, #9aa7b5);
+  font-size: 12px;
+}
+
+/* ================================================================== *
+ * P4-T1：全局命令面板（Cmd/Ctrl+K）与智能预警中心
+ * ================================================================== */
+
+.al-unread {
+  display: inline-block;
+  min-width: 16px;
+  margin-left: 6px;
+  padding: 0 4px;
+  color: #fff;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+  background: var(--up, #f5455c);
+  border-radius: 999px;
+}
+.al-unread[hidden] { display: none; }
+
+/* 命令面板 ---------------------------------------------------------- */
+.al-toast {
+  position: fixed;
+  z-index: 90;
+  font-family: inherit;
+}
+.cp-dialog {
+  position: relative;
+  width: min(640px, calc(100vw - 32px));
+  max-height: 68vh;
+  padding: 0;
+  color: var(--text, #e6edf3);
+  background: var(--bg-elev, #0d1219);
+  border: 1px solid var(--line, #26364c);
+  border-radius: 12px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, .5);
+}
+.cp-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.cp-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line, #26364c); }
+.cp-close {
+  flex: none;
+  min-width: 28px;
+  min-height: 28px;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--muted, #9aa7b5);
+  background: var(--panel-2, #172130);
+  border: 1px solid var(--line, #26364c);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.cp-close:hover { color: var(--text, #e6edf3); }
+.cp-kbd { flex: none; font-size: 11px; color: var(--muted, #9aa7b5); border: 1px solid var(--line, #26364c); border-radius: 6px; padding: 2px 6px; }
+.cp-input {
+  flex: 1; min-width: 0; padding: 8px 10px; font: inherit; font-size: 14px;
+  color: inherit; background: var(--panel, #172130); border: 1px solid var(--line, #26364c); border-radius: 8px;
+}
+.cp-input:focus { outline: 2px solid var(--focus-ring, #5b9cf8); outline-offset: 1px; }
+.cp-results { overflow: auto; padding: 6px; }
+.cp-list { display: flex; flex-direction: column; gap: 2px; }
+.cp-item {
+  display: grid; grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 10px; align-items: center; width: 100%; padding: 8px 10px;
+  color: inherit; text-align: left; text-decoration: none; font: inherit; font-size: 13px;
+  background: transparent; border: 1px solid transparent; border-radius: 8px; cursor: pointer;
+}
+.cp-item:hover, .cp-item.is-active { background: var(--panel-2, #172130); border-color: var(--line, #26364c); }
+.cp-cat { font-size: 11px; color: var(--muted, #9aa7b5); }
+.cp-label { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-hint { color: var(--muted, #9aa7b5); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-empty { padding: 24px; text-align: center; color: var(--muted, #9aa7b5); }
+
+/* 预警中心 ---------------------------------------------------------- */
+.al-dialog {
+  position: relative;
+  width: min(880px, calc(100vw - 32px)); max-height: 86vh; overflow: auto;
+  padding: 18px 20px 22px; color: var(--text, #e6edf3);
+  background: var(--bg-elev, #0d1219); border: 1px solid var(--line, #26364c);
+  border-radius: 12px; box-shadow: 0 24px 64px rgba(0, 0, 0, .5);
+}
+.al-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.al-head h2 { margin: 0; font-size: 17px; }
+.al-head button, .al-form button, .al-rule button, .al-toast-inner button {
+  font: inherit; cursor: pointer; color: inherit;
+  background: var(--panel-2, #172130); border: 1px solid var(--line, #26364c); border-radius: 8px; padding: 5px 12px;
+}
+.al-head button, .al-toast-inner button {
+  min-width: 28px; min-height: 28px; display: inline-flex; align-items: center; justify-content: center; padding: 4px 8px;
+}
+.al-error { margin: 12px 0 0; padding: 8px 10px; color: var(--up, #f5455c); background: rgba(245, 69, 92, .1); border-radius: 8px; font-size: 13px; }
+.al-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin: 16px 0; padding: 12px; background: var(--panel, #172130); border: 1px solid var(--line, #26364c); border-radius: 10px; }
+.al-form .al-field { display: flex; flex-direction: column; gap: 4px; }
+.al-form .al-field[hidden] { display: none; }
+.al-form label { font-size: 11px; color: var(--muted, #9aa7b5); }
+.al-form input, .al-form select {
+  font: inherit; font-size: 13px; padding: 6px 8px; min-width: 110px;
+  color: inherit; background: var(--bg-elev, #0d1219); border: 1px solid var(--line, #26364c); border-radius: 6px;
+}
+.al-form button { margin-left: auto; }
+.al-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.al-col h3 { margin: 0 0 8px; font-size: 13px; }
+.al-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.al-rule, .al-event {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+  background: var(--panel, #172130); border: 1px solid var(--line, #26364c); border-radius: 8px; font-size: 12px;
+}
+.al-rule-actions { display: inline-flex; gap: 6px; flex: none; }
+.al-rule.is-paused { opacity: .68; }
+.al-rule-main { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.al-tag { font-size: 11px; padding: 1px 6px; border: 1px solid var(--line); border-radius: var(--radius-sm, 6px); }
+.al-dim, .al-rule-meta, .al-event time { color: var(--muted, #9aa7b5); }
+.al-event-body { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.al-event-dot, .al-toast-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--up, #f5455c); }
+.al-empty { padding: 14px; text-align: center; color: var(--muted, #9aa7b5); font-size: 12px; }
+
+/* 实时告警横幅（SSE alert 帧） --------------------------------------- */
+.al-toast { top: 12px; left: 50%; transform: translateX(-50%); width: min(720px, calc(100vw - 24px)); }
+.al-toast[hidden] { display: none; }
+.al-toast-inner {
+  display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+  color: var(--text, #e6edf3); background: var(--bg-elev, #0d1219);
+  border: 1px solid var(--up, #f5455c); border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .45); font-size: 13px;
+}
+.al-toast-inner strong { white-space: nowrap; }
+.al-toast-inner span:not(.al-toast-dot) { flex: 1; min-width: 0; }
+
+@media (max-width: 720px) {
+  .cp-item { grid-template-columns: 52px 1fr; }
+  .cp-hint { display: none; }
+  .al-cols { grid-template-columns: 1fr; }
+  #cmd-palette-btn, #alerts-btn { padding: 4px 6px; }
+}
+
+@media (pointer: coarse) {
+  .pin-btn,
+  .cp-close,
+  .al-head button,
+  .al-toast-inner button,
+  .tw-alert-inner button,
+  .tw-share-actions button[data-share-dismiss] {
+    min-width: 36px;
+    min-height: 36px;
+  }
+}

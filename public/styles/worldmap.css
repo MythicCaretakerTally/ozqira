@@ -1,0 +1,1755 @@
+/* ================================================================== *
+ * worldmap.css —— 全球市场地图 v2 + v3：经纬网格、晨昏线、影响弧线、节点卡片、开市状态。
+ *
+ * 来源：public/styles.css（3751 行单体）拆分，本文件内容对应原文件 L2001-2627。
+ * 拆分方式：按原文连续区间整段搬移，不重排、不改写任何一条声明。
+ * 加载顺序（见 public/index.html）就是原来的从上到下顺序，级联结果不变。
+ * ================================================================== */
+
+/* ================================================================== *
+ * 全球市场地图 v2
+ * ================================================================== */
+
+#map[hidden] {
+  display: none !important;
+}
+
+.map {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.map:fullscreen {
+  background: #07090d;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.map-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.map-title h2 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: 0.5px;
+}
+
+.map-title p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--muted-2);
+}
+
+.map-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.map-btn {
+  appearance: none;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  padding: 5px 12px;
+  border-radius: 7px;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.map-btn:hover {
+  color: var(--text);
+  border-color: var(--muted-2);
+  background: var(--panel-2);
+}
+
+.map-zoom {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted-2);
+  min-width: 38px;
+  text-align: center;
+}
+
+/* 地图占满宽度，事件面板浮在右侧 —— 否则面板会把地图压到 730px，
+   SVG 缩放到 0.6 倍后 12px 的字只剩 7px，完全看不清 */
+/* 事件流是独立 grid 列，不是浮在地图上的面板。
+   以前是 absolute 浮层，为了不让它盖住亚洲，初始视图硬给了 tx: -200，
+   结果地图整体左移、西半球被裁。改成 grid 之后两边各占自己的格子，
+   地图可以居中，PANEL_GUTTER 那套补偿也一起删掉。 */
+/* ------------------------------------------------------------------ *
+ * 主题筛选条
+ *
+ * 与赛区聚焦是「与」关系：先点国家聚焦中东，再点「地缘/能源」，
+ * 在该赛区内继续收窄。徽标数字跟着赛区走，所以切赛区后数字会变。
+ * ------------------------------------------------------------------ */
+/* ------------------------------------------------------------------ *
+ * 盘面接力带 + 宏观胶囊
+ *
+ * 接力带回答「现在地球上有人在交易吗、接下来轮到谁」。倒计时每秒刷新，
+ * 但只改这两个容器的 innerHTML，不碰地图（相机、锚点、卡片都不能被打断）。
+ * ------------------------------------------------------------------ */
+.map-relay {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.relay-band {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.relay-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--muted);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.relay-chip:hover {
+  border-color: var(--accent, rgba(120, 176, 255, 0.45));
+  color: var(--text);
+}
+
+/* 有市场在交易：左蓝点提示正在成交（不占用红绿涨跌语义） */
+.relay-chip.on {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+  background: var(--cold-bg);
+}
+
+.rc-name {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.rc-state {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 10px;
+}
+
+.relay-chip.on .rc-state {
+  color: var(--accent);
+}
+
+.rc-pct {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.rc-pct.up { color: var(--up); }
+.rc-pct.down { color: var(--down); }
+.rc-pct.flat { color: var(--flat); }
+
+/* 宏观胶囊：背景色，不是主角 —— 字小、无边框、靠间隔分组 */
+.macro-capsule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  padding: 0 2px;
+  font-size: 10.5px;
+  font-family: var(--mono);
+  color: var(--muted);
+}
+
+.macro-capsule[hidden] {
+  display: none;
+}
+
+.mc-risk {
+  padding: 2px 8px;
+  border-radius: var(--radius-sm, 6px);
+  font-weight: 600;
+}
+
+.mc-risk.up {
+  background: var(--up-bg);
+  color: var(--up);
+}
+
+.mc-risk.down {
+  background: var(--down-bg);
+  color: var(--down);
+}
+
+.mc-risk.flat {
+  background: var(--panel-2);
+  color: var(--muted);
+}
+
+.mc-vix b {
+  color: var(--text);
+}
+
+.mc-vix b.up { color: var(--up); }
+.mc-vix b.down { color: var(--down); }
+.mc-vix b.flat { color: var(--flat); }
+
+.mc-item b {
+  font-weight: 600;
+}
+
+.mc-item b.up { color: var(--up); }
+.mc-item b.down { color: var(--down); }
+.mc-item b.flat { color: var(--flat); }
+
+/* 窄屏：胶囊换行到下一行，别把接力带挤成两字一行 */
+@media (max-width: 720px) {
+  .macro-capsule {
+    margin-left: 0;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * 48h 日历信标（华盛顿）
+ *
+ * 琥珀色，和红色的事件气泡分开 —— 它是「将要发生」，不是「已经发生」。
+ * 作为锚点层的子元素，复用 updateAnchors 的投影换算，缩放平移都跟着走。
+ * ------------------------------------------------------------------ */
+.map-anchor.cal-beacon {
+  z-index: 4;
+}
+
+.map-anchor.cal-beacon .cal-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 1px solid rgba(212, 155, 56, 0.5);
+  border-radius: var(--radius-sm, 6px);
+  background: #17130a;
+  color: #f4c87a;
+  font: inherit;
+  font-size: 10.5px;
+  line-height: 1.35;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  transform: translate(10px, -50%);
+}
+
+.map-anchor.cal-beacon .cal-chip:hover {
+  border-color: rgba(245, 158, 11, 0.85);
+}
+
+.cal-bolt {
+  font-size: 11px;
+  line-height: 1;
+}
+
+.cal-name {
+  color: #ffe0ad;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-when {
+  color: rgba(255, 206, 122, 0.75);
+  font-family: var(--mono);
+  font-size: 10px;
+}
+
+.cal-left {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: #ffce7a;
+  padding-left: 5px;
+  border-left: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+/* 预览卡：贴在信标下方 */
+.cal-card {
+  position: absolute;
+  z-index: 6;
+  width: 224px;
+  padding: 9px 11px;
+  border: 1px solid rgba(212, 155, 56, 0.38);
+  border-radius: var(--radius-md, 8px);
+  background: #14120c;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  pointer-events: auto;
+  font-size: 11px;
+}
+
+.ac-head {
+  color: #ffe0ad;
+  font-size: 11.5px;
+  line-height: 1.35;
+  margin-bottom: 6px;
+}
+
+.ac-row {
+  display: flex;
+  gap: 8px;
+  line-height: 1.6;
+  color: rgba(190, 200, 214, 0.9);
+}
+
+.ac-row i {
+  font-style: normal;
+  color: var(--muted-2);
+  min-width: 30px;
+  font-size: 10px;
+}
+
+.ac-row span {
+  font-family: var(--mono);
+  color: var(--text);
+}
+
+.ac-syms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 10px;
+  font-family: var(--mono);
+  color: rgba(160, 174, 194, 0.9);
+}
+
+.ac-sym b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ac-left {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: #ffce7a;
+  text-align: right;
+}
+
+.map-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+
+.map-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--panel);
+  color: var(--muted);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: border-color var(--t-fast, 160ms) var(--ease-out, ease), background var(--t-fast, 160ms) var(--ease-out, ease), color var(--t-fast, 160ms) var(--ease-out, ease);
+}
+
+.map-pill:hover {
+  border-color: var(--accent, rgba(120, 176, 255, 0.45));
+  color: var(--text);
+}
+
+.map-pill.on {
+  border-color: var(--cold, #5b9cf8);
+  background: var(--cold-bg, rgba(60, 110, 200, 0.22));
+  color: var(--cold, #dce8ff);
+}
+
+.map-pill em {
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  opacity: 0.72;
+}
+
+.map-pill.on em {
+  opacity: 0.95;
+}
+
+/* 数字为 0 的档位压暗 —— 点进去是空列表，不该看起来同样重要 */
+.map-pill[data-count="0"] {
+  opacity: 0.45;
+}
+
+/* ------------------------------------------------------------------ *
+ * 冲击链：弧线 + 靶点高亮 + 弧顶主题
+ *
+ * 弧线只画当前 spotlight 那一条事件，靶点城市亮起、其余压暗 ——
+ * 「传导到谁」应该一眼看出来，不该靠读标题再自己对应。
+ * ------------------------------------------------------------------ */
+.map-city.is-target .city-dot {
+  r: 4;
+}
+
+.map-city.is-dim {
+  opacity: 0.34;
+}
+
+.map-region.is-source .rg-core {
+  opacity: 0.85;
+}
+
+.arc-tag rect {
+  fill: rgba(8, 12, 18, 0.82);
+  stroke: rgba(120, 176, 255, 0.55);
+  stroke-width: 0.8;
+}
+
+.arc-tag text {
+  fill: #cfe0ff;
+  font-size: 9.5px;
+  font-family: var(--mono);
+  letter-spacing: 0.02em;
+}
+
+/* 事件流条目可点，给一点反馈 */
+.mf-item {
+  cursor: pointer;
+}
+
+.mf-item:hover {
+  background: rgba(120, 176, 255, 0.08);
+}
+
+/* 当前播报的那条。用左侧色条 + 背景，不动字号行高 —— 否则每次推进都会
+   重排，列表会跳一下。 */
+.mf-item.is-current {
+  background: rgba(120, 176, 255, 0.1);
+  box-shadow: inset 2px 0 0 rgba(120, 176, 255, 0.85);
+}
+
+/* ------------------------------------------------------------------ *
+ * 24h 时间轴
+ *
+ * 通栏在地图与事件流之下（grid-column: 1 / -1）——它是全局时间轴，
+ * 不该只属于某一列。
+ * ------------------------------------------------------------------ */
+.map-timeline {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 12px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+  background: rgba(8, 11, 16, 0.6);
+}
+
+.tl-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  color: rgba(160, 174, 194, 0.9);
+}
+
+.tl-title {
+  color: var(--text);
+  font-weight: 600;
+  font-size: 11.5px;
+}
+
+.tl-note {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted-2);
+}
+
+.tl-play,
+.tl-live {
+  margin-left: auto;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--panel-2);
+  color: var(--muted);
+  font: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.tl-play:hover,
+.tl-live:hover {
+  border-color: rgba(120, 176, 255, 0.5);
+  color: var(--text);
+}
+
+/* 回放中给按钮一个持续的红点，提示「正在动」 */
+.tl-play.on {
+  border-color: rgba(245, 69, 92, 0.6);
+  color: #ff9aa6;
+}
+
+.tl-live {
+  margin-left: 0;
+}
+
+/* 24 格等宽；柱高用 --h 百分比，颜色用 --c 由桶内最高等级决定 */
+.tl-cols {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  gap: 2px;
+  height: 46px;
+  align-items: end;
+}
+
+.tl-col {
+  position: relative;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-end;
+}
+
+.tl-col > i {
+  display: block;
+  width: 100%;
+  height: var(--h);
+  min-height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--c);
+  opacity: 0.62;
+  transition: opacity 0.12s ease, height 0.25s ease;
+}
+
+.tl-col:hover > i {
+  opacity: 0.95;
+}
+
+/* 空桶：一条极淡的底座，让带子看起来是连续的 */
+.tl-col[data-count="0"] > i {
+  opacity: 0.16;
+  height: 2px;
+}
+
+.tl-col.on > i {
+  opacity: 1;
+  outline: 1px solid rgba(255, 255, 255, 0.65);
+  outline-offset: -1px;
+}
+
+.tl-col.on::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+/* 窄屏：格子太细，去掉圆角和间隙 */
+@media (max-width: 720px) {
+  .tl-cols {
+    gap: 1px;
+    height: 38px;
+  }
+
+  .tl-note {
+    display: none;
+  }
+}
+
+.map-body {
+  position: relative;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.map:fullscreen .map-feed {
+  max-height: none;
+}
+
+.map:fullscreen .map-body {
+  flex: 1;
+}
+
+.map-canvas {
+  position: relative;
+  width: 100%;
+  /* 宽度放开后 aspect-ratio 会把地图撑到 800px+ 高，1080p 屏一屏放不下。
+     改成按可用高度定高：929px 视口下约 600px，全屏时吃满剩余空间 */
+  height: clamp(360px, calc(100vh - 450px), 860px);
+  border-radius: var(--radius, 10px);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #0c0d10;
+}
+
+.map-canvas.dragging {
+  cursor: grabbing;
+}
+
+.world-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.map:fullscreen .map-canvas {
+  height: 100%;
+  flex: 1;
+  min-height: 0;
+}
+
+.world-land path {
+  fill: rgba(150, 170, 200, 0.085);
+  stroke: rgba(150, 180, 220, 0.24);
+  stroke-width: 0.4;
+  vector-effect: non-scaling-stroke;
+}
+
+.world-land path:hover {
+  fill: rgba(150, 170, 200, 0.17);
+}
+
+/* 屏幕空间恒定层：城市点、赛区点、标签字号都不该随缩放变大变小。
+   SVG 里的 font-size / r 处于用户坐标系，会跟着 <g> 的 scale 一起放大 ——
+   3.4× 时「日经」两个字能糊满半屏。这里统一用 CSS 反向缩放抵消：
+   父层写入 --map-k，这些元素各自 scale(1/k)，锚点仍停在被标注的坐标上。 */
+.scene-fixed {
+  /* SVG 元素上 CSS transform 的参考系是自身用户坐标系，原点即局部 (0,0)，
+     transform-origin 默认就是 0 0 —— 不要再设 transform-box，那会把参考系
+     换成 viewBox，缩放中心跑到画布左上角去。 */
+  transform-origin: 0 0;
+  transform: scale(calc(1 / var(--map-k, 1)));
+}
+
+/* ------------------------------------------------------------------ *
+ * L3 · Screen-Space HTML 锚点层
+ *
+ * 城市标签不再是 SVG <text>，而是一层绝对定位的 HTML。好处：
+ *   · 字号天然恒定，不需要 scale(1/k) 反向补偿；
+ *   · Sparkline、呼吸灯、悬停态用普通 HTML 就能做；
+ *   · LOD 只切容器上那一个 class，跨档位不重建 DOM。
+ *
+ * 容器 pointer-events: none —— 否则整层会盖住地图，d3 的拖拽就失效了。
+ * 只有城市名按钮单独打开命中。
+ * ------------------------------------------------------------------ */
+.map-anchors {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.map-anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+  /* translate3d 由 map.js 的 updateAnchors 写，这里不要写 transform */
+}
+
+.map-anchor .ma-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  /* 错位量来自每个城市手工标定的 dx/dy（cities.js），不是统一居中 ——
+     伦敦/巴黎/法兰克福、上海/台北/首尔/东京这种挤成一团的簇，靠它错开。 */
+  transform: translate(var(--dx, 8px), var(--dy, 0px));
+}
+
+.map-anchor.side-left .ma-inner {
+  /* 左置的对齐边是标签右缘，所以基准是 -100% 再加上负的 dx */
+  transform: translate(calc(-100% + var(--dx, -8px)), var(--dy, 0px));
+  align-items: flex-end;
+}
+
+.ma-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  margin: 0 0 1px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 5px;
+  background: #121419;
+  color: rgba(232, 238, 248, 0.94);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: border-color var(--t-fast, 160ms) var(--ease-out, ease), background var(--t-fast, 160ms) var(--ease-out, ease);
+}
+
+.ma-head:hover {
+  border-color: rgba(120, 176, 255, 0.55);
+  background: #1a202c;
+}
+
+.ma-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #7e8899;
+}
+
+.ma-dot.up { background: var(--up); color: var(--up); }
+.ma-dot.down { background: var(--down); color: var(--down); }
+
+/* 交易中的市场圆点亮起，已收盘的保持暗态 —— 静止清晰，不做循环闪烁 */
+.map-anchor.is-open .ma-dot {
+  opacity: 1;
+}
+
+.map-anchor.is-closed .ma-dot {
+  opacity: 0.45;
+  box-shadow: none;
+}
+
+.ma-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+/* 行内不放背景块。伦敦/巴黎/法兰克福在地球尺度上几乎同点，任何色块都会
+   互相盖住糊成一片；纯文字 + 文字阴影在重叠时仍然逐字可读。 */
+.ma-row {
+  display: grid;
+  grid-template-columns: 36px 30px 44px;
+  align-items: center;
+  gap: 3px;
+  font-size: 9.5px;
+  line-height: 1.45;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 3px rgba(0, 0, 0, 0.9);
+}
+
+/* 镜像只改列序与对齐，不用 direction: rtl —— 后者会连 grid 自动放置
+   和标点在内在方向一起翻，把行内容甩到标签外面去。 */
+.side-left .ma-row {
+  grid-template-columns: 44px 30px 36px;
+}
+
+.ma-tag {
+  color: rgba(222, 230, 242, 0.92);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.side-left .ma-tag {
+  text-align: right;
+}
+
+.ma-pct {
+  font-family: var(--mono);
+  text-align: right;
+  font-size: 9.5px;
+}
+
+.side-left .ma-pct {
+  text-align: left;
+}
+
+.ma-pct.up { color: var(--up); }
+.ma-pct.down { color: var(--down); }
+.ma-pct.flat { color: #8a8f99; }
+
+.ma-spark {
+  width: 30px;
+  height: 9px;
+  display: block;
+  overflow: visible;
+}
+
+.ma-line {
+  fill: none;
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.ma-line.up { stroke: var(--up); }
+.ma-line.down { stroke: var(--down); }
+.ma-line.flat { stroke: #7e8899; }
+
+.ma-area { opacity: 0.16; }
+
+.ma-area.up { fill: var(--up); }
+.ma-area.down { fill: var(--down); }
+.ma-area.flat { fill: #7e8899; }
+
+.ma-more {
+  font-size: 9.5px;
+  color: rgba(150, 165, 185, 0.75);
+  padding-left: 3px;
+}
+
+/* LOD：只切 class，不重建 DOM。
+   1× 时每城只留主导标的 1 行 —— 伦敦的「富时」会撞上巴黎、「日经」会撞上
+   「韩国」；2 行纯粹是把自己叠出噪音。放大后逐档展开，数据一行不少。 */
+.map-anchors.lod-0 .ma-row:nth-child(n + 2) { display: none; }
+.map-anchors.lod-1 .ma-row:nth-child(n + 5) { display: none; }
+
+/* 1× 全览只挂七个主城市；其余在 1.5× 起出现 */
+.map-anchors.lod-0 .map-anchor.tier-2 { display: none; }
+.map-anchors.lod-1 .ma-more,
+.map-anchors.lod-2 .ma-more { display: none; }
+
+/* 城市命中区：比视觉上的点大一圈，方便点中；透明但可接收事件 */
+.city-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+
+/* ------------------------------------------------------------------ *
+ * 底部播报台
+ *
+ * 一条事件停留 6 秒。和地图上的弧线、赛区高亮共用同一条事件，
+ * 所以读者不用在事件流里找「现在讲到哪」。
+ * ------------------------------------------------------------------ */
+.map-broadcast {
+  position: static;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "src title marks spark";
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md, 8px);
+  background: #121419;
+  font-size: 11.5px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+/* 高影响事件给一条左侧色条，余光就能看出重要度 */
+.map-broadcast[data-mode="locked"] {
+  border-color: rgba(91, 156, 248, 0.5);
+}
+
+.bc-src {
+  grid-area: src;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(160, 174, 194, 0.9);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.bc-src.high {
+  color: #ffb454;
+}
+
+.bc-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.map-broadcast[data-mode="auto"] .bc-dot {
+  opacity: 0.9;
+}
+
+.bc-topic {
+  padding: 0 5px;
+  border-radius: 3px;
+  background: rgba(255, 180, 84, 0.14);
+  color: #ffb454;
+  font-size: 9.5px;
+}
+
+.bc-title {
+  grid-area: title;
+  min-width: 0;
+  color: rgba(232, 238, 246, 0.95);
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bc-marks {
+  grid-area: marks;
+  display: inline-flex;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.bc-mark {
+  font-family: var(--mono);
+  font-size: 10.5px;
+}
+
+.bc-mark.up { color: var(--up); }
+.bc-mark.down { color: var(--down); }
+.bc-mark.flat { color: #8a8f99; }
+
+.bc-spark {
+  grid-area: spark;
+  width: 60px;
+  height: 16px;
+  display: block;
+  overflow: visible;
+}
+
+.bc-spark-line {
+  fill: none;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.bc-spark-line.up { stroke: var(--up); }
+.bc-spark-line.down { stroke: var(--down); }
+.bc-spark-line.flat { stroke: #7e8899; }
+
+.bc-spark-area { opacity: 0.16; }
+.bc-spark-area.up { fill: var(--up); }
+.bc-spark-area.down { fill: var(--down); }
+.bc-spark-area.flat { fill: #7e8899; }
+
+/* 进度条横贯底边，长度与 6 秒步进对齐 */
+.bc-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.bc-bar > i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, rgba(90, 150, 255, 0.75), rgba(150, 200, 255, 0.35));
+  transform-origin: 0 50%;
+  animation: bcProgress 6s linear forwards;
+}
+
+@keyframes bcProgress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* 锁定后进度条停住并压暗：提示「不再自动走」 */
+.map-broadcast[data-mode="locked"] .bc-bar > i {
+  background: rgba(120, 176, 255, 0.55);
+}
+
+.bc-empty {
+  grid-area: 1 / 1 / -1 / -1;
+  color: rgba(140, 152, 170, 0.7);
+  font-size: 11px;
+  text-align: center;
+  padding: 2px 0;
+}
+
+/* 窄屏：来源与火花线让位给标题 */
+@media (max-width: 720px) {
+  .map-broadcast {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "src src"
+      "title marks";
+    row-gap: 1px;
+    column-gap: 8px;
+    padding: 5px 9px 7px;
+  }
+
+  .bc-topic,
+  .bc-spark {
+    display: none;
+  }
+
+  .bc-title {
+    font-size: 11.5px;
+  }
+
+  /* 搬到画布外面（placeBroadcast 会把它 append 到 .map-body），
+     所以取消绝对定位，让它占正常一行。 */
+  .map-broadcast {
+    position: static;
+    margin-top: 8px;
+  }
+}
+
+/* 指数标签 */
+.map-city {
+  cursor: pointer;
+}
+
+.city-dot {
+  stroke: rgba(8, 10, 14, 0.9);
+  stroke-width: 1;
+}
+
+.tag-name {
+  fill: rgba(232, 238, 248, 0.94);
+  font-size: 12px;
+  font-weight: 600;
+  font-family: var(--mono);
+  paint-order: stroke;
+  stroke: rgba(6, 8, 12, 0.85);
+  stroke-width: 2.6px;
+}
+
+.tag-pct {
+  font-size: 11.5px;
+  font-family: var(--mono);
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: rgba(6, 8, 12, 0.85);
+  stroke-width: 2.6px;
+}
+
+/* 事件区域 */
+.map-region { cursor: pointer; }
+
+.map-region.hot .rg-core {
+  filter: drop-shadow(0 0 5px currentColor);
+}
+
+/* BTC 卫星 */
+.sat-ring {
+  animation: satSpin 9s linear infinite;
+  transform-origin: center;
+  stroke-dasharray: 2.5 4.5;
+}
+
+@keyframes satSpin {
+  from { transform: rotate(0); }
+  to { transform: rotate(360deg); }
+}
+
+/* 新闻气泡 */
+.map-bubbles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.map-bubble {
+  position: absolute;
+  width: 300px;
+  padding: 9px 12px;
+  border-radius: var(--radius-md, 8px);
+  background: #12151c;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+  pointer-events: auto;
+  cursor: pointer;
+  animation: bubbleIn 220ms var(--ease-out, ease);
+  transition: opacity var(--t-med, 220ms) var(--ease-out, ease), transform var(--t-med, 220ms) var(--ease-out, ease);
+}
+
+.map-bubble.lv-high {
+  border-color: rgba(239, 75, 96, 0.45);
+  border-left: 2px solid var(--up);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+}
+
+.map-bubble.lv-mid {
+  border-color: rgba(212, 155, 56, 0.42);
+}
+
+.map-bubble.out {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.96);
+}
+
+@keyframes bubbleIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.bb-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: rgba(140, 150, 168, 0.9);
+  margin-bottom: 5px;
+  font-family: var(--mono);
+}
+
+.bb-region {
+  color: #ffcc66;
+}
+
+.bb-title {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: rgba(232, 238, 246, 0.95);
+}
+
+/* 右侧悬浮事件流 */
+.map-feed {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: clamp(360px, calc(100vh - 450px), 860px);
+  border-radius: var(--radius, 10px);
+  border: 1px solid var(--line);
+  background: #111318;
+  box-shadow: none;
+  overflow: hidden;
+  z-index: 5;
+}
+
+.map:fullscreen .map-feed {
+  max-height: none;
+}
+
+.mf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+  flex: 0 0 auto;
+}
+
+.mf-head em {
+  font-style: normal;
+  font-size: 11px;
+  color: #f5455c;
+  font-family: var(--mono);
+}
+
+.mf-list {
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  scrollbar-width: thin;
+}
+
+.mf-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  border-left: 2px solid transparent;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.mf-item:hover {
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.mf-item.lv-high {
+  border-left-color: rgba(245, 69, 92, 0.8);
+  background: rgba(245, 69, 92, 0.05);
+}
+
+.mf-item.lv-mid {
+  border-left-color: rgba(224, 168, 60, 0.55);
+}
+
+.mf-item.is-new {
+  animation: mfFlash 2.6s ease-out;
+}
+
+@keyframes mfFlash {
+  0% { background: rgba(224, 168, 60, 0.2); }
+  100% { background: transparent; }
+}
+
+.mf-meta {
+  display: flex;
+  gap: 8px;
+  font-size: 10px;
+  color: var(--muted-2);
+}
+
+.mf-meta i {
+  font-style: normal;
+  font-family: var(--mono);
+}
+
+.mf-text {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+@media (max-width: 1000px) {
+  /* 窄屏回到单列：地图在上、事件流在下 */
+  .map-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .map-feed {
+    max-height: 300px;
+  }
+
+  /* 窄屏按比例，别用 vh，手机地址栏会吃掉高度 */
+  .map-canvas {
+    height: auto;
+    aspect-ratio: 1200 / 700;
+  }
+
+  .tag-name {
+    font-size: 15px;
+  }
+
+  .tag-pct {
+    font-size: 14px;
+  }
+
+  .map-bubble {
+    width: 230px;
+  }
+}
+
+/* 节点引导线 */
+.city-link {
+  stroke: rgba(255, 255, 255, 0.17);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+}
+
+/* 事件面板折叠 */
+.mf-fold {
+  appearance: none;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  padding: 2px 6px;
+  margin-left: 6px;
+  border-radius: 5px;
+  color: var(--muted-2);
+  background: transparent;
+  border: 1px solid transparent;
+}
+
+.mf-fold:hover {
+  color: var(--text);
+  border-color: var(--line);
+}
+
+.map.feed-folded .map-body {
+  grid-template-columns: minmax(0, 1fr) 46px;
+}
+
+.map.feed-folded .mf-list,
+.map.feed-folded .mf-head em,
+.map.feed-folded .mf-head span {
+  display: none;
+}
+
+.map.feed-folded .mf-head {
+  justify-content: center;
+  padding: 10px 4px;
+  border-bottom: none;
+}
+
+/* ================================================================== *
+ * 地图 v3：晨昏线 / 影响弧线 / 节点卡片 / 开市状态
+ * ================================================================== */
+
+/* 海洋底色 + 经纬网格：地图不再是一块死灰，有了浅浮雕的层次 */
+.map-ocean {
+  pointer-events: none;
+}
+
+.map-graticule path {
+  fill: none;
+  stroke: rgba(120, 160, 220, 0.055);
+  stroke-width: 0.5;
+  vector-effect: non-scaling-stroke;
+}
+
+/* 昼夜层：黑夜是闭合球冠，外面叠三层晨昏过渡带。
+   从外到内 108° → 102° → 96° → 90°，四层半透明填充由浅到深叠加，
+   自然形成一圈渐变，不需要画任何线。
+
+   为什么不能描边：球冠被投影裁剪后，路径边界 = 晨昏圈 + 图幅边界两段拼在一起。
+   描边会把左右两条「地图边缘的竖直线」也画出来 —— 看起来像地图加了外框。
+   第一版就是这么画的，截图上一眼可见两条竖线斜穿画面。 */
+.night-layer {
+  pointer-events: none;
+}
+
+.night-band,
+.night-core {
+  stroke: none;
+}
+
+/* 从外到内叠加：alpha 逐层累加，108° 处最浅、90° 处的夜半球最深 */
+.night-band.band-astronomical { fill: rgba(2, 5, 12, 0.10); }
+.night-band.band-nautical { fill: rgba(2, 5, 12, 0.13); }
+.night-band.band-civil { fill: rgba(2, 5, 12, 0.18); }
+.night-core { fill: rgba(2, 5, 12, 0.32); }
+
+/* 太阳直射点：发光小圆点，与黑夜面片互补 —— 面片说「哪儿是夜里」，
+   这个点说「太阳此刻在谁的头顶」。脉冲动画让它在静止画面里可被注意到。 */
+.sun-mark {
+  pointer-events: none;
+}
+
+.sun-core {
+  fill: #ffd166;
+  stroke: rgba(255, 233, 168, 0.85);
+  stroke-width: 0.8;
+  vector-effect: non-scaling-stroke;
+}
+
+.sun-glow {
+  fill: rgba(255, 209, 102, 0.14);
+}
+
+/* 晨昏圈：单独一条 LineString，只含昼夜分界本身，不含图幅边界的竖线 */
+.terminator {
+  fill: none;
+  stroke: rgba(126, 176, 255, 0.45);
+  stroke-width: 1.1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* 国家底图：可悬停、可点击，是「地 - 事」联动的命中区。
+   未归属赛区的国家也有 data-iso，但点下去不聚焦。 */
+.world-land path {
+  cursor: default;
+  transition: fill 0.16s ease;
+}
+
+.world-land path[data-region] {
+  cursor: pointer;
+}
+
+.world-land path.is-hot {
+  fill: rgba(150, 170, 200, 0.2);
+}
+
+/* 赛区聚焦：命中区高亮，区外压暗但保留轮廓（不能整块抹掉，
+   否则看不出「聚焦的是地球上哪一块」） */
+.world-land path.is-active {
+  fill: rgba(91, 156, 248, 0.26);
+  stroke: rgba(120, 176, 255, 0.6);
+}
+
+.world-land path.is-dim {
+  fill: rgba(150, 170, 200, 0.03);
+  stroke: rgba(150, 180, 220, 0.1);
+}
+
+/* 顶栏里的「显示全部」：做成行内小按钮，不另起一行 */
+.map-region-clear {
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid rgba(91, 156, 248, 0.45);
+  background: var(--cold-bg);
+  color: var(--accent);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.map-region-clear:hover {
+  background: rgba(91, 156, 248, 0.2);
+}
+
+/* 事件冲击弧线：从发生地连到受影响市场，光点沿弧流动 */
+.impact-arc {
+  fill: none;
+  stroke: rgba(245, 120, 92, 0.42);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-dasharray: 7 130;
+  vector-effect: non-scaling-stroke;
+  animation: arcFlow 3s linear infinite;
+}
+
+@keyframes arcFlow {
+  to {
+    stroke-dashoffset: -274;
+  }
+}
+
+/* 开市状态：交易中的城市圆点与数字保持高对比度，已收盘的整体压暗（无循环红绿圆环） */
+.map-city.is-closed .city-dot {
+  opacity: 0.45;
+}
+
+.map-city.is-closed .tag-name,
+.map-city.is-closed .tag-pct {
+  opacity: 0.55;
+}
+
+.map-city {
+  transition: opacity 0.25s ease;
+}
+
+.map-city:hover .tag-name {
+  fill: #fff;
+}
+
+/* LOD 折叠提示 */
+.tag-more {
+  fill: rgba(150, 165, 190, 0.5);
+  font-size: 9px;
+  font-family: var(--mono);
+}
+
+/* 节点详情卡 */
+.map-node-card {
+  position: absolute;
+  z-index: 8;
+  width: 246px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md, 8px);
+  background: #12151b;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
+  animation: ncIn 200ms var(--ease-out, ease);
+}
+
+@keyframes ncIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.nc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 7px;
+  margin-bottom: 7px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.nc-city {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.nc-status {
+  font-size: 10px;
+  padding: 1.5px 7px;
+  border-radius: 4px;
+  font-family: var(--mono);
+}
+
+.nc-status.on {
+  color: #6ad6a0;
+  background: rgba(14, 203, 129, 0.13);
+  border: 1px solid rgba(14, 203, 129, 0.28);
+}
+
+.nc-status.off {
+  color: var(--muted-2);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.nc-row {
+  display: grid;
+  grid-template-columns: 46px 44px 1fr auto;
+  gap: 6px;
+  align-items: center;
+  font-size: 11.5px;
+  line-height: 30px;
+  font-family: var(--mono);
+}
+
+/* 成员迷你走势：一行数字看不出「它是怎么走到这儿的」 */
+.nc-spark {
+  width: 44px;
+  height: 12px;
+  display: block;
+  overflow: visible;
+}
+
+.nc-spark-line {
+  fill: none;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.nc-spark-line.up { stroke: var(--up); }
+.nc-spark-line.down { stroke: var(--down); }
+.nc-spark-line.flat { stroke: #7e8899; }
+
+.nc-spark-area { opacity: 0.16; }
+.nc-spark-area.up { fill: var(--up); }
+.nc-spark-area.down { fill: var(--down); }
+.nc-spark-area.flat { fill: #7e8899; }
+
+/* 横向宏观四件套：不属于这个城市，但决定它的价格在什么环境里 */
+.nc-macros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 3px 0 6px;
+  margin-bottom: 3px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 10px;
+  font-family: var(--mono);
+  color: rgba(160, 174, 194, 0.85);
+}
+
+.nc-macros .up b { color: var(--up); }
+.nc-macros .down b { color: var(--down); }
+.nc-macros .flat b { color: #8a8f99; }
+
+.nc-macros b {
+  font-weight: 600;
+}
+
+/* 波及事件 Top3 */
+.nc-spill {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nc-spill-head {
+  font-size: 9.5px;
+  color: var(--muted-2);
+  letter-spacing: 0.04em;
+  margin-bottom: 1px;
+}
+
+.nc-spill-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 5px;
+  /* 它是一个 button 而不是 a：点进去是「在地图上锁定这条的冲击链」，
+     不是跳页。所以要把 button 的默认外观全部清掉。 */
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  font-size: 10.5px;
+  color: rgba(200, 212, 228, 0.82);
+  text-decoration: none;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.nc-spill-row i {
+  font-style: normal;
+  font-family: var(--mono);
+  color: var(--muted-2);
+  font-size: 9.5px;
+}
+
+.nc-spill-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nc-spill-row:hover span {
+  color: #cfe0ff;
+}
+
+.nc-spill-row.lv-high i {
+  color: #f5455c;
+}
+
+.nc-name {
+  color: rgba(220, 228, 240, 0.8);
+}
+
+.nc-price {
+  color: var(--text);
+  font-weight: 600;
+  text-align: right;
+}
+
+.nc-pct {
+  font-weight: 600;
+  text-align: right;
+  min-width: 54px;
+}
+
+.nc-fresh {
+  grid-column: 1 / -1;
+  font-size: 9.5px;
+  color: var(--muted-2);
+  line-height: 1;
+  margin-top: -6px;
+  margin-bottom: 4px;
+  opacity: 0.7;
+}
+
+.nc-foot {
+  margin-top: 6px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  text-align: right;
+}
+
+.nc-foot a {
+  font-size: 11px;
+  color: #7fb4ff;
+  text-decoration: none;
+}
+
+.nc-foot a:hover {
+  text-decoration: underline;
+}
+
+/* 弧线提亮一档，1.0x 下才看得出来在流动 */
+.impact-arc {
+  stroke: rgba(255, 138, 96, 0.6);
+}
+
+/* ------------------------------------------------------------------ *
+ * 播报台的影响范围（§3.5）：发生地 / 影响范围 / 不表示什么，三段分开
+ * ------------------------------------------------------------------ */
+
+.bc-impact-wrap {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 2px;
+  padding-left: 8px;
+  border-left: 2px solid var(--line);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.bc-origin {
+  color: var(--muted-2);
+}
+
+.bc-impact.ok {
+  color: var(--down);
+}
+
+.bc-impact.warn {
+  color: #e0a83c;
+}
+
+.bc-impact.dim {
+  color: var(--muted-2);
+}
+
+.bc-note {
+  color: var(--muted-2);
+  opacity: 0.85;
+}
+
+/* 制度条件（C4 后半）：这条解释在什么环境下成立 */
+.bc-policy {
+  color: var(--muted-2);
+  font-size: 11px;
+  line-height: 1.5;
+  border-top: 1px dashed var(--line);
+  padding-top: 2px;
+  margin-top: 2px;
+}
+
+/* ================================================================== *
+ * P2-T4：BTC 7×24 全球流动性卫星风向标（去地理化 HUD）
+ *
+ * 不占用地图经纬度：它是浮在画布角落的独立徽章。旧版把它画在大西洋
+ * 中央（translate(196,296)），与「非地理资产不伪造坐标」的设计规范冲突。
+ * ================================================================== */
+.map-btc-node {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 10px;
+  background: #12151c;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-sm, 6px);
+  font-size: 12px;
+  z-index: 3;
+  pointer-events: auto;
+}
+
+.map-btc-node .btc-hud-title {
+  color: rgba(148, 155, 168, 0.9);
+  font-size: 11px;
+}
+
+.map-btc-node .btc-hud-name {
+  color: rgba(230, 232, 236, 0.96);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.map-btc-node .btc-hud-price,
+.map-btc-node .btc-hud-pct {
+  font-family: var(--mono);
+  font-weight: 600;
+}
+
+.map-btn[data-action="toggle-autopilot"][aria-pressed="false"] {
+  color: var(--muted);
+  border-color: var(--border);
+}
